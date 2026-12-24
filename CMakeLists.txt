@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(rovc LANGUAGES CXX)
+find_package(Stonefish 1.6.0 EXACT CONFIG REQUIRED)
+add_executable(rovc main.cpp)
+target_compile_features(rovc PRIVATE cxx_std_17)
+target_link_libraries(rovc PRIVATE Stonefish::Stonefish)
