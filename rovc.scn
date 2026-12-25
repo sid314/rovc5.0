@@ -86,7 +86,8 @@
     </sensor>
     <actuator name="ThrusterHFP" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="0.245 -0.215 -0.004" rpy="0.0 0.0 0.7854" />
+      <origin xyz="0.245 -0.215 -0.08"
+        rpy="0 0.785398 0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
       <propeller diameter="0.076" right="true">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -102,7 +103,8 @@
     </actuator>
     <actuator name="ThrusterHFS" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="0.245 0.215 -0.004" rpy="0.0 0.0 -0.7854" />
+      <origin xyz="0.245 0.215 -0.08"
+        rpy="0 0.785398 -0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
       <propeller diameter="0.076" right="false">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -118,7 +120,8 @@
     </actuator>
     <actuator name="ThrusterHAP" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="-0.245 -0.215 -0.004" rpy="0.0 0.0 -0.7854" />
+      <origin xyz="-0.245 -0.215 -0.08"
+        rpy="0 -0.785398 -0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
       <propeller diameter="0.076" right="false">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -134,7 +137,8 @@
     </actuator>
     <actuator name="ThrusterHAS" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="-0.245 0.215 -0.004" rpy="0.0 0.0 0.7854" />
+      <origin xyz="-0.245 0.215 -0.08"
+        rpy="0 -0.785398 0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
       <propeller diameter="0.076" right="true">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -150,7 +154,8 @@
     </actuator>
     <actuator name="ThrusterVFP" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <origin xyz="0.245 -0.215 0.08"
+        rpy="0 -0.785398 0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
       <propeller diameter="0.076" right="true">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -166,7 +171,8 @@
     </actuator>
     <actuator name="ThrusterVFS" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <origin xyz="0.245 0.215 0.08"
+        rpy="0 -0.785398 -0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
       <propeller diameter="0.076" right="false">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -182,7 +188,8 @@
     </actuator>
     <actuator name="ThrusterVAP" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="-0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <origin xyz="-0.245 -0.215 0.08"
+        rpy="0 0.785398 -0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
       <propeller diameter="0.076" right="false">
         <mesh filename="data/propeller.obj" scale="1.0" />
@@ -198,7 +205,8 @@
     </actuator>
     <actuator name="ThrusterVAS" type="thruster">
       <link name="Vehicle" />
-      <origin xyz="-0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <origin xyz="-0.245 0.215 0.08"
+        rpy="0 0.785398 0.785398" />
       <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
       <propeller diameter="0.076" right="true">
         <mesh filename="data/propeller.obj" scale="1.0" />
