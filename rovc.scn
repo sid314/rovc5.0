@@ -1,215 +1,216 @@
 <?xml version='1.0' encoding='utf-8'?>
 <scenario>
-    <environment>
-        <ned latitude="18.25" longitude="109.5" />
-        <ocean>
-            <water density="1000.0" jerlov="0.05" temperature="26.0" />
-            <waves height="0.0" />
-            <particles enabled="true" />
-        </ocean>
-        <atmosphere>
-            <sun azimuth="30.0" elevation="60.0" />
-        </atmosphere>
-    </environment>
-    <materials>
-        <material name="Plastic" density="1350.0" restitution="0.5" />
-        <material name="Shell" density="5.0" restitution="0.4" />
-        <material name="Foam" density="350.0" restitution="0.4" />
-        <material name="Ballast" density="1655.0" restitution="0.4" />
-    </materials>
-    <looks>
-        <look name="black" rgb="0.05 0.05 0.05" roughness="0.5" />
-        <look name="grey" rgb="0.4 0.4 0.4" roughness="0.5" />
-    </looks>
-    <robot name="rovc" fixed="false" self_collisions="false">
-        <base_link name="Vehicle" type="compound" physics="floating">
-            <external_part name="Frame" type="model" physics="floating" buoyant="false">
-                <physical>
-                    <mesh filename="data/my_auv_phy.obj" scale="1.0" />
-                    <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-                </physical>
-                <visual>
-                    <mesh filename="data/my_auv_vis.obj" scale="1.0" />
-                    <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-                </visual>
-                <material name="Shell" />
-                <look name="grey" />
-                <compound_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-            </external_part>
-            <internal_part name="FloatVolume" type="box" physics="floating" buoyant="true">
-                <dimensions xyz="0.47 0.36 0.08" />
-                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-                <material name="Foam" />
-                <look name="grey" />
-                <compound_transform xyz="0.0 0.0 -0.05" rpy="0.0 0.0 0.0" />
-            </internal_part>
-            <internal_part name="BallastVolume" type="box" physics="floating" buoyant="true">
-                <dimensions xyz="0.47 0.36 0.065" />
-                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-                <material name="Ballast" />
-                <look name="grey" />
-                <compound_transform xyz="0.0 0.0 0.05" rpy="0.0 0.0 0.0" />
-            </internal_part>
-        </base_link>
-        <world_transform xyz="0 0 0.3" rpy="0 0 0" />
-        <sensor name="imu" type="imu" rate="100.0">
-            <link name="Vehicle" />
-            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-            <noise angle="0.002 0.002 0.02" angular_velocity="0.0017" yaw_drift="0.000" linear_acceleration="0.02" gyro_bias_rw="2e-5" gyro_bias_log="30" />
-        </sensor>
-        <sensor name="pressure" type="pressure" rate="20.0">
-            <link name="Vehicle" />
-            <origin xyz="0.0 0.0 -0.10" rpy="0.0 0.0 0.0" />
-            <noise pressure="20.0" />
-        </sensor>
-        <sensor name="odometry" type="odometry" rate="30.0">
-            <link name="Vehicle" />
-            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-        </sensor>
-        <sensor name="dvl" type="dvl" rate="10.0">
-            <link name="Vehicle" />
-            <origin xyz="0.0 0.0 0.11" rpy="0.0 0.0 0.0" />
-            <specs beam_angle="30.0" beam_positive_z="true" />
-            <range velocity="5.0 5.0 5.0" altitude_min="0.1" altitude_max="10.0" />
-            <noise velocity="0.0015" altitude="0.001" />
-        </sensor>
-        <sensor name="camera_front" type="camera" rate="30.0">
-            <link name="Vehicle" />
-            <origin xyz="0.32 0.0 0.0" rpy="1.5708 0.0 1.5708" />
-            <specs resolution_x="1280" resolution_y="720" horizontal_fov="80.0" />
-        </sensor>
-        <sensor name="camera_down" type="camera" rate="30.0">
-            <link name="Vehicle" />
-            <origin xyz="0.05 0.0 0.11" rpy="0.0 0.0 1.5708" />
-            <specs resolution_x="640" resolution_y="480" horizontal_fov="80.0" />
-        </sensor>
-        <actuator name="ThrusterHFP" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="0.245 -0.215 -0.004" rpy="0.0 0.0 0.7854" />
-            <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="true">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterHFS" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="0.245 0.215 -0.004" rpy="0.0 0.0 -0.7854" />
-            <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="false">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterHAP" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="-0.245 -0.215 -0.004" rpy="0.0 0.0 -0.7854" />
-            <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="false">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterHAS" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="-0.245 0.215 -0.004" rpy="0.0 0.0 0.7854" />
-            <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="true">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterVFP" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
-            <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="true">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterVFS" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
-            <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="false">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterVAP" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="-0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
-            <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="false">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-        <actuator name="ThrusterVAS" type="thruster">
-            <link name="Vehicle" />
-            <origin xyz="-0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
-            <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
-            <propeller diameter="0.076" right="true">
-                <mesh filename="data/propeller.obj" scale="1.0" />
-                <material name="Plastic" />
-                <look name="black" />
-            </propeller>
-            <rotor_dynamics type="first_order">
-                <time_constant value="0.1" />
-            </rotor_dynamics>
-            <thrust_model type="quadratic">
-                <thrust_coeff forward="0.0005" reverse="0.0005" />
-            </thrust_model>
-        </actuator>
-    </robot>
+  <environment>
+    <ned latitude="18.25" longitude="109.5" />
+    <ocean>
+      <water density="1000.0" jerlov="0.05" temperature="26.0" />
+      <waves height="0.0" />
+      <particles enabled="true" />
+    </ocean>
+    <atmosphere>
+      <sun azimuth="30.0" elevation="60.0" />
+    </atmosphere>
+  </environment>
+  <materials>
+    <material name="Plastic" density="1350.0" restitution="0.5" />
+    <material name="Shell" density="5.0" restitution="0.4" />
+    <material name="Foam" density="350.0" restitution="0.4" />
+    <material name="Ballast" density="1655.0" restitution="0.4" />
+  </materials>
+  <looks>
+    <look name="black" rgb="0.05 0.05 0.05" roughness="0.5" />
+    <look name="grey" rgb="0.4 0.4 0.4" roughness="0.5" />
+  </looks>
+  <robot name="rovc" fixed="false" self_collisions="false">
+    <base_link name="Vehicle" type="compound" physics="floating">
+      <external_part name="Frame" type="model" physics="floating" buoyant="false">
+        <physical>
+          <mesh filename="data/my_auv_phy.obj" scale="1.0" />
+          <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </physical>
+        <visual>
+          <mesh filename="data/my_auv_vis.obj" scale="1.0" />
+          <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </visual>
+        <material name="Shell" />
+        <look name="grey" />
+        <compound_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      </external_part>
+      <internal_part name="FloatVolume" type="box" physics="floating" buoyant="true">
+        <dimensions xyz="0.47 0.36 0.08" />
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        <material name="Foam" />
+        <look name="grey" />
+        <compound_transform xyz="0.0 0.0 -0.05" rpy="0.0 0.0 0.0" />
+      </internal_part>
+      <internal_part name="BallastVolume" type="box" physics="floating" buoyant="true">
+        <dimensions xyz="0.47 0.36 0.065" />
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        <material name="Ballast" />
+        <look name="grey" />
+        <compound_transform xyz="0.0 0.0 0.05" rpy="0.0 0.0 0.0" />
+      </internal_part>
+    </base_link>
+    <world_transform xyz="0 0 0.3" rpy="0 0 0" />
+    <sensor name="imu" type="imu" rate="100.0">
+      <link name="Vehicle" />
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      <noise angle="0.002 0.002 0.02" angular_velocity="0.0017" yaw_drift="0.000"
+        linear_acceleration="0.02" gyro_bias_rw="2e-5" gyro_bias_log="30" />
+    </sensor>
+    <sensor name="pressure" type="pressure" rate="20.0">
+      <link name="Vehicle" />
+      <origin xyz="0.0 0.0 -0.10" rpy="0.0 0.0 0.0" />
+      <noise pressure="20.0" />
+    </sensor>
+    <sensor name="odometry" type="odometry" rate="30.0">
+      <link name="Vehicle" />
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+    </sensor>
+    <sensor name="dvl" type="dvl" rate="10.0">
+      <link name="Vehicle" />
+      <origin xyz="0.0 0.0 0.11" rpy="0.0 0.0 0.0" />
+      <specs beam_angle="30.0" beam_positive_z="true" />
+      <range velocity="5.0 5.0 5.0" altitude_min="0.1" altitude_max="10.0" />
+      <noise velocity="0.0015" altitude="0.001" />
+    </sensor>
+    <sensor name="camera_front" type="camera" rate="30.0">
+      <link name="Vehicle" />
+      <origin xyz="0.32 0.0 0.0" rpy="1.5708 0.0 1.5708" />
+      <specs resolution_x="1280" resolution_y="720" horizontal_fov="80.0" />
+    </sensor>
+    <sensor name="camera_down" type="camera" rate="30.0">
+      <link name="Vehicle" />
+      <origin xyz="0.05 0.0 0.11" rpy="0.0 0.0 1.5708" />
+      <specs resolution_x="640" resolution_y="480" horizontal_fov="80.0" />
+    </sensor>
+    <actuator name="ThrusterHFP" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="0.245 -0.215 -0.004" rpy="0.0 0.0 0.7854" />
+      <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="true">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterHFS" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="0.245 0.215 -0.004" rpy="0.0 0.0 -0.7854" />
+      <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="false">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterHAP" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="-0.245 -0.215 -0.004" rpy="0.0 0.0 -0.7854" />
+      <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="false">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterHAS" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="-0.245 0.215 -0.004" rpy="0.0 0.0 0.7854" />
+      <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="true">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterVFP" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="true">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterVFS" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="false">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterVAP" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="-0.158 -0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <specs max_setpoint="314.0" inverted_setpoint="true" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="false">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+    <actuator name="ThrusterVAS" type="thruster">
+      <link name="Vehicle" />
+      <origin xyz="-0.158 0.120 0.0125" rpy="0.0 -1.5708 0.0" />
+      <specs max_setpoint="314.0" inverted_setpoint="false" normalized_setpoint="true" />
+      <propeller diameter="0.076" right="true">
+        <mesh filename="data/propeller.obj" scale="1.0" />
+        <material name="Plastic" />
+        <look name="black" />
+      </propeller>
+      <rotor_dynamics type="first_order">
+        <time_constant value="0.1" />
+      </rotor_dynamics>
+      <thrust_model type="quadratic">
+        <thrust_coeff forward="0.0005" reverse="0.0005" />
+      </thrust_model>
+    </actuator>
+  </robot>
 </scenario>
