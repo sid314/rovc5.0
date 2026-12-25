@@ -34,9 +34,12 @@ int main(int argc, char **argv) {
   render.windowW = 1280;
   render.windowH = 720;
   sf::HelperSettings helpers{};
-  helpers.showCoordSys = helpers.showSensors = helpers.showActuators = false;
-  helpers.showForces = helpers.showFluidDynamics = helpers.showBulletDebugInfo =
-      false;
+  helpers.showCoordSys = true;
+  helpers.showSensors = false;
+  helpers.showActuators = true;
+  helpers.showForces = true;
+  helpers.showFluidDynamics = false;
+  helpers.showBulletDebugInfo = false;
   sf::GraphicalSimulationApp app("rovc", directory, render, helpers,
                                  std::make_unique<RovcWorld>(directory));
   app.Run();
