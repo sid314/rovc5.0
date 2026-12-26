@@ -1,3 +1,5 @@
+#include "rovc_control/attitude_controller.hpp"
+#include "rovc_control/depth_controller.hpp"
 #include "rovc_control/motor_model.hpp"
 #include "rovc_control/thruster_allocator.hpp"
 #include "rovc_control/types.hpp"
@@ -24,10 +26,31 @@ class ControllerNode : public rclcpp::Node {
     VehicleState state_;
     ThrusterAllocator allocator_;
     MotorModel motor_model_;
+
+    AttitudeController attitude_controller_;
+    DepthController depth_controller_;
+    double desired_depth_ = 2.0;
+
+    Quaternion desired_orientation_ = Quaternion::Identity();
+
     void controlUpdate(double dt) {
 
         Wrench tau = Wrench::Zero();
-        tau << 20, 0, 0, 0, 0, 0;
+        Vector3 torque = attitude_controller_.update(state_.orientation, desired_orientation_,
+                                                     state_.angular_velocity, dt);
+        tau.tail<3>() = torque;
+        RCLCPP_INFO_THROTTLE(
+            get_logger(), *get_clock(), 500,
+            "Torque: [%.4f, %.4f, %.4f] Nm | Angular velocity: [%.4f, %.4f, %.4f] rad/s",
+            torque.x(), torque.y(), torque.z(), state_.angular_velocity.x(),
+            state_.angular_velocity.y(), state_.angular_velocity.z());
+
+        double depth_force =
+            depth_controller_.update(state_.depth(), desired_depth_, state_.depthRate(), dt);
+        Vector3 world_force(0.0, 0.0, depth_force);
+        Vector3 body_force = state_.orientation.conjugate() * world_force;
+
+        tau.head<3>() = body_force;
         auto forces = allocator_.allocate(tau);
         auto sat_forces = allocator_.saturate(forces);
         auto commands = motor_model_.forcesToCommands(sat_forces);
@@ -67,16 +90,22 @@ class ControllerNode : public rclcpp::Node {
     }
 
   public:
+    // Gains are placeholders
     ControllerNode()
         : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust),
-          motor_model_(config::max_thrust) {
+          motor_model_(config::max_thrust),
+          attitude_controller_(Vector3(25.0, 25.0, 25.0), Vector3(5.0, 5.0, 5.0),
+                               Vector3(5.0, 5.0, 5.0)),
+          depth_controller_(50.0, 10, 50.0) {
 
         odom_sub_ = create_subscription<Odometry>(
             "/rovc/odometry", rclcpp::QoS(1),
             [this](const Odometry::ConstSharedPtr& msg) { odometryCallback(msg); });
 
         thruster_pub_ = create_publisher<Float64MultiArray>("/rovc/thrusters", rclcpp::QoS(1));
-
+        desired_orientation_ = Eigen::AngleAxisd(M_PI / 6.0, Vector3::UnitZ()) *
+                               Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitY()) *
+                               Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitX());
         RCLCPP_INFO(get_logger(), "Controller initialized");
     }
 };

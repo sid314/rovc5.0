@@ -21,10 +21,11 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
-
 add_library(rovc_control_core
     src/thruster_allocator.cpp
     src/motor_model.cpp
+    src/attitude_controller.cpp
+    src/depth_controller.cpp
 )
 target_include_directories(rovc_control_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -54,10 +55,18 @@ target_link_libraries(test_allocator PRIVATE
 target_link_libraries(controller_node
     rovc_control_core
 )
+add_executable(test_attitude
+    test/test_attitude.cpp
+)
+
+target_link_libraries(test_attitude PRIVATE
+    rovc_control_core
+)
 
 install(TARGETS
     test_allocator
     controller_node
+    test_attitude
     DESTINATION lib/${PROJECT_NAME}
 )
 
