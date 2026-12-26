@@ -27,3 +27,5 @@
 /install/
 /log/
 /external/COLCON_IGNORE
+
+/.venv/
