@@ -29,7 +29,7 @@ class ControllerNode : public rclcpp::Node {
 
     AttitudeController attitude_controller_;
     DepthController depth_controller_;
-    double desired_depth_ = 2.0;
+    double desired_depth_ = 20.0;
 
     Quaternion desired_orientation_ = Quaternion::Identity();
 
@@ -53,6 +53,19 @@ class ControllerNode : public rclcpp::Node {
         tau.head<3>() = body_force;
         auto forces = allocator_.allocate(tau);
         auto sat_forces = allocator_.saturate(forces);
+        Wrench allocated_tau = allocator_.computeWrench(sat_forces);
+        Wrench residual = allocated_tau - tau;
+        Vector3 force_residual = residual.head<3>();
+        Vector3 torque_residual = residual.tail<3>();
+        double depth_residual = (state_.orientation * force_residual).z();
+
+        RCLCPP_INFO_STREAM_THROTTLE(get_logger(), *get_clock(), 500,
+                                    "\nRequested: " << tau.transpose()
+                                                    << "\nAllocated: " << allocated_tau.transpose()
+                                                    << "\nResidual:  " << residual.transpose());
+
+        attitude_controller_.applyAntiWindup(torque_residual, dt);
+        depth_controller_.applyAntiWindup(depth_residual, dt);
         auto commands = motor_model_.forcesToCommands(sat_forces);
         publishCommands(commands);
     }
@@ -95,8 +108,8 @@ class ControllerNode : public rclcpp::Node {
         : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust),
           motor_model_(config::max_thrust),
           attitude_controller_(Vector3(25.0, 25.0, 25.0), Vector3(5.0, 5.0, 5.0),
-                               Vector3(5.0, 5.0, 5.0)),
-          depth_controller_(50.0, 10, 50.0) {
+                               Vector3(5.0, 5.0, 5.0), Vector3(1.0, 1.0, 1.0)),
+          depth_controller_(50.0, 10.0, 50.0, 1.0) {
 
         odom_sub_ = create_subscription<Odometry>(
             "/rovc/odometry", rclcpp::QoS(1),

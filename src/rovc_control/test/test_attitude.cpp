@@ -37,7 +37,7 @@ bool runTest(const std::string& name, const AttitudeController& controller,
 
 int main() {
     AttitudeController controller(Vector3(5.0, 5.0, 25.0), Vector3(0.0, 0.0, 5.0),
-                                  Vector3(5.0, 5.0, 5.0));
+                                  Vector3(5.0, 5.0, 5.0), Vector3(1.0, 1.0, 1.0));
     const Quaternion identity = Quaternion::Identity();
 
     const Vector3 X = Vector3::UnitX();

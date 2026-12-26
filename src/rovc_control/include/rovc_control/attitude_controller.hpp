@@ -10,15 +10,17 @@ class AttitudeController {
     Vector3 kp_;
     Vector3 kd_;
     Vector3 ki_;
+    Vector3 kaw_;
     Vector3 integral = Vector3::Zero();
     Vector3 integral_limit_ = Vector3::Constant(1.0);
 
   public:
-    AttitudeController(const Vector3& kp, const Vector3& kd, const Vector3& ki)
-        : kp_(kp), kd_(kd), ki_(ki) {}
+    AttitudeController(const Vector3& kp, const Vector3& ki, const Vector3& kd, const Vector3& kaw)
+        : kp_(kp), kd_(kd), ki_(ki), kaw_(kaw) {}
     Vector3 orientationError(const Quaternion& current, const Quaternion& desired) const;
     Vector3 update(const Quaternion& current, const Quaternion& desired,
                    const Vector3& angular_velocity, double dt);
+    void applyAntiWindup(const Vector3& residual, double dt);
     void reset();
 };
 

@@ -16,5 +16,12 @@ double DepthController::update(double current_depth, double desired_depth, doubl
     return prop_correction + int_correction - der_correction;
 }
 void DepthController::reset() { integral = 0.0; }
+void DepthController::applyAntiWindup(double residual, double dt) {
+    if (ki_ == 0) {
+        return;
+    }
+    integral += (kaw_ / ki_) * residual * dt;
+    integral = std::clamp(integral, -integral_limit, integral_limit);
+}
 
 } // namespace rovc

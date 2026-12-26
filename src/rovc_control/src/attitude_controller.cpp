@@ -32,5 +32,15 @@ Vector3 AttitudeController::update(const Quaternion& current, const Quaternion& 
     return prop_correction + int_correction - der_correction;
 }
 void AttitudeController::reset() { integral.setZero(); }
+void AttitudeController::applyAntiWindup(const Vector3& residual, double dt) {
+    for (int i = 0; i < 3; ++i) {
+        if (ki_(i) == 0.0) {
+            continue;
+        }
+
+        integral(i) += (kaw_(i) / ki_(i)) * residual(i) * dt;
+    }
+    integral = integral.cwiseMin(integral_limit_).cwiseMax(-integral_limit_);
+}
 
 } // namespace rovc
