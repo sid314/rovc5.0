@@ -66,6 +66,7 @@
     <sensor name="odometry" type="odometry" rate="100.0">
       <link name="Vehicle" />
       <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      <ros_publisher topic="/rovc/odometry" />
     </sensor>
     <sensor name="dvl" type="dvl" rate="10.0">
       <link name="Vehicle" />
@@ -220,5 +221,7 @@
         <thrust_coeff forward="0.0005" reverse="0.0005" />
       </thrust_model>
     </actuator>
+    <ros_subscriber thrusters="/rovc/thrusters" />
+    <ros_publisher thrusters="/rovc/thruster_state" />
   </robot>
 </scenario>

@@ -33,5 +33,15 @@ B = np.vstack((D, M))
 B_inv = np.linalg.pinv(B)
 
 # slop
-for row in B_inv:
-    print("{" + ", ".join(f"{x:.10f}" for x in row) + "},")
+def print_matrix(matrix):
+    for row in matrix:
+        print("{" + ", ".join(f"{x:.17g}" for x in row) + "},")
+
+print("Allocation Matrix:")
+print_matrix(B)
+
+print("\nPseudoinverse:")
+print_matrix(B_inv)
+print("\nRank:", np.linalg.matrix_rank(B))
+print("Shape:", B.shape, B_inv.shape)
+print("Identity check:", np.allclose(B @ B_inv, np.eye(6)))
