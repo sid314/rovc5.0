@@ -19,3 +19,11 @@
 *.swp
 *~
 /run
+
+/.local/
+/external/stonefish/
+/external/stonefish-build/
+/build/
+/install/
+/log/
+/external/COLCON_IGNORE
