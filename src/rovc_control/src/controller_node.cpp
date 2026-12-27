@@ -56,11 +56,18 @@ class ControllerNode : public rclcpp::Node {
     double max_surge_force_ = 60.0;
     double max_sway_force_ = 60.0;
 
+    double max_depth_rate_ = 0.5;
+    double min_depth_ = 0.0;
+    double max_depth_ = 20.0;
+
     void controlUpdate(double dt) {
         if (!armed_) {
             publishCommands(MotorCommands::Zero());
             return;
         }
+
+        desired_depth_ += pilot_input_.heave * max_depth_rate_ * dt;
+        desired_depth_ = std::clamp(desired_depth_, min_depth_, max_depth_);
 
         Wrench tau = Wrench::Zero();
         Vector3 torque = attitude_controller_.update(state_.orientation, desired_orientation_,
