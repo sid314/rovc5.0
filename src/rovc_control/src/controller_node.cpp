@@ -6,7 +6,9 @@
 #include "rovc_control/types.hpp"
 #include "rovc_control/vehicle_config.hpp"
 #include "rovc_control/vehicle_state.hpp"
+#include <Eigen/src/Geometry/AngleAxis.h>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
@@ -60,14 +62,31 @@ class ControllerNode : public rclcpp::Node {
     double min_depth_ = 0.0;
     double max_depth_ = 20.0;
 
+    Vector3 max_angular_rate_ = Vector3(M_PI / 6.0, M_PI / 6.0, M_PI / 4.0);
+
+    void updateSetpoints(double dt) {
+        Vector3 angular_input = Vector3(pilot_input_.roll, pilot_input_.pitch, pilot_input_.yaw);
+        Vector3 angular_velocity = angular_input.cwiseProduct(max_angular_rate_);
+        Vector3 rotation_vec = angular_velocity * dt;
+        double theta = rotation_vec.norm();
+        if (theta > 1e-8) {
+            Vector3 direction = rotation_vec / theta;
+
+            Quaternion delta_q(Eigen::AngleAxisd(theta, direction));
+
+            desired_orientation_ = desired_orientation_ * delta_q;
+            desired_orientation_.normalize();
+        }
+        desired_depth_ += pilot_input_.heave * max_depth_rate_ * dt;
+        desired_depth_ = std::clamp(desired_depth_, min_depth_, max_depth_);
+    }
+
     void controlUpdate(double dt) {
         if (!armed_) {
             publishCommands(MotorCommands::Zero());
             return;
         }
-
-        desired_depth_ += pilot_input_.heave * max_depth_rate_ * dt;
-        desired_depth_ = std::clamp(desired_depth_, min_depth_, max_depth_);
+        updateSetpoints(dt);
 
         Wrench tau = Wrench::Zero();
         Vector3 torque = attitude_controller_.update(state_.orientation, desired_orientation_,
