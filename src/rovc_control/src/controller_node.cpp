@@ -1,14 +1,20 @@
 #include "rovc_control/attitude_controller.hpp"
 #include "rovc_control/depth_controller.hpp"
 #include "rovc_control/motor_model.hpp"
+#include "rovc_control/pilot_input.hpp"
 #include "rovc_control/thruster_allocator.hpp"
 #include "rovc_control/types.hpp"
 #include "rovc_control/vehicle_config.hpp"
 #include "rovc_control/vehicle_state.hpp"
+#include <chrono>
+#include <cstddef>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
 #include <optional>
+#include <rclcpp/logging.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp/timer.hpp>
+#include <sensor_msgs/msg/joy.hpp>
 
 #include <std_msgs/msg/float64_multi_array.hpp>
 namespace rovc {
@@ -31,9 +37,30 @@ class ControllerNode : public rclcpp::Node {
     DepthController depth_controller_;
     double desired_depth_ = 20.0;
 
+    using Joy = sensor_msgs::msg::Joy;
+
+    rclcpp::Subscription<Joy>::SharedPtr joy_sub_;
+
+    PilotInput pilot_input_;
+
     Quaternion desired_orientation_ = Quaternion::Identity();
 
+    bool armed_ = false;
+    bool previous_arm_button_ = true;
+    using Clock = std::chrono::steady_clock;
+
+    std::optional<Clock::time_point> last_joy_time_;
+    std::optional<Clock::time_point> last_odom_time_;
+    rclcpp::TimerBase::SharedPtr watchdog_timer_;
+
+    double max_surge_force_ = 60.0;
+    double max_sway_force_ = 60.0;
+
     void controlUpdate(double dt) {
+        if (!armed_) {
+            publishCommands(MotorCommands::Zero());
+            return;
+        }
 
         Wrench tau = Wrench::Zero();
         Vector3 torque = attitude_controller_.update(state_.orientation, desired_orientation_,
@@ -49,6 +76,9 @@ class ControllerNode : public rclcpp::Node {
             depth_controller_.update(state_.depth(), desired_depth_, state_.depthRate(), dt);
         Vector3 world_force(0.0, 0.0, depth_force);
         Vector3 body_force = state_.orientation.conjugate() * world_force;
+
+        body_force.x() += pilot_input_.surge * max_surge_force_;
+        body_force.y() += pilot_input_.sway * max_sway_force_;
 
         tau.head<3>() = body_force;
         auto forces = allocator_.allocate(tau);
@@ -89,17 +119,115 @@ class ControllerNode : public rclcpp::Node {
         if (dt <= 0.0 || dt > 0.1) {
             return;
         }
+
+        last_odom_time_ = Clock::now();
         controlUpdate(dt);
         RCLCPP_INFO_THROTTLE(
             get_logger(), *get_clock(), 1000,
             "Depth: %.3f m | Depth rate: %.3f m/s | Quaternion norm: %.6f | dt: %.6f s",
             state_.depth(), state_.depthRate(), state_.orientation.norm(), dt);
     }
+    void joystickCallback(const Joy::ConstSharedPtr& msg) {
+        if (msg->axes.size() < 6 || msg->buttons.size() < 11) {
+            pilot_input_ = PilotInput{};
+
+            RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "Invalid joystick message");
+            disarm();
+
+            return;
+        }
+        last_joy_time_ = Clock::now();
+
+        pilot_input_.surge = msg->axes[1];
+        pilot_input_.sway = -msg->axes[0];
+        pilot_input_.heave = msg->axes[5] - msg->axes[4];
+
+        pilot_input_.roll = msg->buttons[10] - msg->buttons[9];
+        pilot_input_.pitch = msg->axes[3];
+        pilot_input_.yaw = -msg->axes[2];
+
+        pilot_input_.arm = msg->buttons[0];
+        pilot_input_.disarm = msg->buttons[1];
+        pilot_input_.level = msg->buttons[3];
+
+        RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 500,
+                             "Surge: %.2f | Sway: %.2f | Heave: %.2f | "
+                             "Roll: %.2f | Pitch: %.2f | Yaw: %.2f | "
+                             "Arm: %d | Disarm: %d | Level: %d",
+                             pilot_input_.surge, pilot_input_.sway, pilot_input_.heave,
+                             pilot_input_.roll, pilot_input_.pitch, pilot_input_.yaw,
+                             pilot_input_.arm, pilot_input_.disarm, pilot_input_.level);
+        bool arm_requested = pilot_input_.arm && !previous_arm_button_;
+        previous_arm_button_ = pilot_input_.arm;
+        if (pilot_input_.disarm) {
+            if (armed_) {
+                disarm();
+            }
+            return;
+        }
+        if (armed_) {
+            return;
+        }
+        if (!arm_requested) {
+            return;
+        }
+        if (!last_odom_time_ || Clock::now() - *last_odom_time_ > std::chrono::milliseconds(100)) {
+
+            RCLCPP_WARN(get_logger(), "Cannot arm cuz stale odometry");
+            return;
+        }
+        if (!sticksNeutral()) {
+            RCLCPP_WARN(get_logger(), "Cannot arm: sticks not neutral");
+            return;
+        }
+
+        arm();
+    }
+
+    void watchdogCallback() {
+        if (!armed_) {
+            return;
+        }
+        auto now = Clock::now();
+        if (!last_joy_time_ || now - *last_joy_time_ > std::chrono::milliseconds(500)) {
+            RCLCPP_WARN(get_logger(), "Joystick timed out");
+            disarm();
+            return;
+        }
+        if (!last_odom_time_ || now - *last_odom_time_ > std::chrono::milliseconds(100)) {
+            RCLCPP_WARN(get_logger(), "odometery timed out");
+            disarm();
+            return;
+        }
+    }
 
     void publishCommands(const MotorCommands& commands) {
         Float64MultiArray msg;
         msg.data.assign(commands.data(), commands.data() + commands.size());
         thruster_pub_->publish(msg);
+    }
+
+    void arm() {
+        desired_orientation_ = state_.orientation;
+        desired_depth_ = state_.depth();
+        attitude_controller_.reset();
+        depth_controller_.reset();
+        armed_ = true;
+        RCLCPP_INFO(get_logger(), "ROV Armed lesgooooooo");
+    }
+    void disarm() {
+        previous_arm_button_ = false;
+        armed_ = false;
+        attitude_controller_.reset();
+        depth_controller_.reset();
+        pilot_input_ = {};
+        publishCommands(MotorCommands::Zero());
+        RCLCPP_INFO(get_logger(), "ROV disarmed ");
+    }
+    bool sticksNeutral() {
+        return (std::abs(pilot_input_.yaw) < 0.05) && (std::abs(pilot_input_.sway) < 0.05) &&
+               (std::abs(pilot_input_.surge) < 0.05) && (std::abs(pilot_input_.roll) < 0.05) &&
+               (std::abs(pilot_input_.pitch) < 0.05) && (std::abs(pilot_input_.heave) < 0.05);
     }
 
   public:
@@ -119,6 +247,11 @@ class ControllerNode : public rclcpp::Node {
         desired_orientation_ = Eigen::AngleAxisd(M_PI / 6.0, Vector3::UnitZ()) *
                                Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitY()) *
                                Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitX());
+        joy_sub_ = create_subscription<Joy>(
+            "/joy", rclcpp::QoS(1),
+            [this](const Joy::ConstSharedPtr& msg) { joystickCallback(msg); });
+        watchdog_timer_ =
+            create_wall_timer(std::chrono::milliseconds(20), [this]() { watchdogCallback(); });
         RCLCPP_INFO(get_logger(), "Controller initialized");
     }
 };

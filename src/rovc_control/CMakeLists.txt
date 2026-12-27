@@ -9,6 +9,7 @@ find_package(rclcpp REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(Eigen3 REQUIRED NO_MODULE)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -46,6 +47,8 @@ ament_target_dependencies(controller_node
     rclcpp
     nav_msgs
     std_msgs
+    sensor_msgs
+
 )
 
 target_link_libraries(test_allocator PRIVATE
