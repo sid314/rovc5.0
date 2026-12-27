@@ -38,7 +38,7 @@ class ControllerNode : public rclcpp::Node {
 
     AttitudeController attitude_controller_;
     DepthController depth_controller_;
-    double desired_depth_ = 20.0;
+    double desired_depth_;
 
     using Joy = sensor_msgs::msg::Joy;
 
@@ -272,7 +272,7 @@ class ControllerNode : public rclcpp::Node {
         RCLCPP_INFO(get_logger(), "ROV Armed lesgooooooo");
     }
     void disarm() {
-        previous_arm_button_ = false;
+        previous_arm_button_ = true;
         armed_ = false;
         attitude_controller_.reset();
         depth_controller_.reset();
@@ -320,9 +320,6 @@ class ControllerNode : public rclcpp::Node {
             [this](const Odometry::ConstSharedPtr& msg) { odometryCallback(msg); });
 
         thruster_pub_ = create_publisher<Float64MultiArray>("/rovc/thrusters", rclcpp::QoS(1));
-        desired_orientation_ = Eigen::AngleAxisd(M_PI / 6.0, Vector3::UnitZ()) *
-                               Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitY()) *
-                               Eigen::AngleAxisd(M_PI / 12.0, Vector3::UnitX());
         joy_sub_ = create_subscription<Joy>(
             "/joy", rclcpp::QoS(1),
             [this](const Joy::ConstSharedPtr& msg) { joystickCallback(msg); });
