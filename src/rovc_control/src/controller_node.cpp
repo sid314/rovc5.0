@@ -17,6 +17,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/timer.hpp>
 #include <sensor_msgs/msg/joy.hpp>
+#include <vector>
 
 #include <std_msgs/msg/float64_multi_array.hpp>
 namespace rovc {
@@ -55,13 +56,15 @@ class ControllerNode : public rclcpp::Node {
     std::optional<Clock::time_point> last_odom_time_;
     rclcpp::TimerBase::SharedPtr watchdog_timer_;
 
-    double max_surge_force_ = 60.0;
-    double max_sway_force_ = 60.0;
+    double max_surge_force_;
+    double max_sway_force_;
 
-    double max_depth_rate_ = 0.5;
-    double min_depth_ = 0.0;
-    double max_depth_ = 20.0;
+    double max_depth_rate_;
+    double min_depth_;
+    double max_depth_;
 
+
+    // TODO: Remove this constant too
     Vector3 max_angular_rate_ = Vector3(M_PI / 6.0, M_PI / 6.0, M_PI / 4.0);
 
     bool previous_level_button_ = false;
@@ -285,12 +288,32 @@ class ControllerNode : public rclcpp::Node {
 
   public:
     // Gains are placeholders
-    ControllerNode()
-        : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust),
-          motor_model_(config::max_thrust),
-          attitude_controller_(Vector3(25.0, 25.0, 25.0), Vector3(5.0, 5.0, 5.0),
-                               Vector3(5.0, 5.0, 5.0), Vector3(1.0, 1.0, 1.0)),
-          depth_controller_(50.0, 10.0, 50.0, 1.0) {
+    ControllerNode() : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust), motor_model_(config::max_thrust) {
+
+        auto att_kp = declare_parameter<std::vector<double>>("attitude.kp");
+        auto att_ki = declare_parameter<std::vector<double>>("attitude.ki");
+        auto att_kd = declare_parameter<std::vector<double>>("attitude.kd");
+        auto att_kaw = declare_parameter<std::vector<double>>("attitude.kaw");
+
+        attitude_controller_ = AttitudeController(
+            Vector3(att_kp.at(0), att_kp.at(1), att_kp.at(2)),
+            Vector3(att_ki.at(0), att_ki.at(1), att_ki.at(2)),
+            Vector3(att_kd.at(0), att_kd.at(1), att_kd.at(2)),
+            Vector3(att_kaw.at(0), att_kaw.at(1), att_kaw.at(2)));
+
+        depth_controller_ = DepthController(
+            declare_parameter<double>("depth.kp"),
+            declare_parameter<double>("depth.ki"),
+            declare_parameter<double>("depth.kd"),
+            declare_parameter<double>("depth.kaw"));
+
+        max_surge_force_ = declare_parameter<double>("limits.max_surge_force");
+        max_sway_force_ = declare_parameter<double>("limits.max_sway_force");
+        max_depth_rate_ = declare_parameter<double>("limits.max_depth_rate");
+        min_depth_ = declare_parameter<double>("limits.min_depth");
+        max_depth_ = declare_parameter<double>("limits.max_depth");
+
+        int watchdog_period_ms = declare_parameter<int>("timeouts.watchdog_period_ms");
 
         odom_sub_ = create_subscription<Odometry>(
             "/rovc/odometry", rclcpp::QoS(1),
@@ -304,7 +327,7 @@ class ControllerNode : public rclcpp::Node {
             "/joy", rclcpp::QoS(1),
             [this](const Joy::ConstSharedPtr& msg) { joystickCallback(msg); });
         watchdog_timer_ =
-            create_wall_timer(std::chrono::milliseconds(20), [this]() { watchdogCallback(); });
+            create_wall_timer(std::chrono::milliseconds(watchdog_period_ms), [this]() { watchdogCallback(); });
         RCLCPP_INFO(get_logger(), "Controller initialized");
     }
 };

@@ -1,0 +1,26 @@
+rovc_controller:
+  ros__parameters:
+    attitude:
+      kp: [25.0, 25.0, 25.0]
+      ki: [5.0, 5.0, 5.0]
+      kd: [5.0, 5.0, 5.0]
+      kaw: [1.0, 1.0, 1.0]
+      integral_limit: [1.0, 1.0, 1.0]
+
+    depth:
+      kp: 50.0
+      ki: 10.0
+      kd: 50.0
+      kaw: 1.0
+      integral_limit: 3.0
+
+    limits:
+      max_surge_force: 60.0
+      max_sway_force: 60.0
+      max_depth_rate: 0.5
+      min_depth: 0.0
+      max_depth: 20.0
+      max_angular_rate: [0.5235987756, 0.5235987756, 0.7853981634] # pi/6, pi/6, pi/4 add this later
+
+    timeouts:
+      watchdog_period_ms: 20
