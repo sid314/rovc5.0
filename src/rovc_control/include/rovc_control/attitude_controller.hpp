@@ -15,6 +15,7 @@ class AttitudeController {
     Vector3 integral_limit_ = Vector3::Constant(1.0);
 
   public:
+    AttitudeController() = default;
     AttitudeController(const Vector3& kp, const Vector3& ki, const Vector3& kd, const Vector3& kaw)
         : kp_(kp), kd_(kd), ki_(ki), kaw_(kaw) {}
     Vector3 orientationError(const Quaternion& current, const Quaternion& desired) const;

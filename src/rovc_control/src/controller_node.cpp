@@ -288,7 +288,12 @@ class ControllerNode : public rclcpp::Node {
 
   public:
     // Gains are placeholders
-    ControllerNode() : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust), motor_model_(config::max_thrust) {
+    ControllerNode() : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust), motor_model_(config::max_thrust),
+    depth_controller_(
+                  declare_parameter<double>("depth.kp"),
+                  declare_parameter<double>("depth.ki"),
+                  declare_parameter<double>("depth.kd"),
+                  declare_parameter<double>("depth.kaw")) {
 
         auto att_kp = declare_parameter<std::vector<double>>("attitude.kp");
         auto att_ki = declare_parameter<std::vector<double>>("attitude.ki");
@@ -300,12 +305,6 @@ class ControllerNode : public rclcpp::Node {
             Vector3(att_ki.at(0), att_ki.at(1), att_ki.at(2)),
             Vector3(att_kd.at(0), att_kd.at(1), att_kd.at(2)),
             Vector3(att_kaw.at(0), att_kaw.at(1), att_kaw.at(2)));
-
-        depth_controller_ = DepthController(
-            declare_parameter<double>("depth.kp"),
-            declare_parameter<double>("depth.ki"),
-            declare_parameter<double>("depth.kd"),
-            declare_parameter<double>("depth.kaw"));
 
         max_surge_force_ = declare_parameter<double>("limits.max_surge_force");
         max_sway_force_ = declare_parameter<double>("limits.max_sway_force");
