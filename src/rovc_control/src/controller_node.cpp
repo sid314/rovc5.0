@@ -64,6 +64,27 @@ class ControllerNode : public rclcpp::Node {
 
     Vector3 max_angular_rate_ = Vector3(M_PI / 6.0, M_PI / 6.0, M_PI / 4.0);
 
+    bool previous_level_button_ = false;
+
+    void returnToLevel() {
+        Matrix3 R = state_.orientation.toRotationMatrix();
+
+        double horizontal_norm = std::hypot(R(0, 0), R(1, 0));
+
+        if (horizontal_norm < 1e-6) {
+            RCLCPP_WARN(get_logger(), "Cannot determine heading");
+            return;
+        }
+
+        double yaw = std::atan2(R(1, 0), R(0, 0));
+
+        desired_orientation_ = Quaternion(Eigen::AngleAxisd(yaw, Vector3::UnitZ()));
+
+        attitude_controller_.reset();
+
+        RCLCPP_INFO(get_logger(), "Returning to level");
+    }
+
     void updateSetpoints(double dt) {
         Vector3 angular_input = Vector3(pilot_input_.roll, pilot_input_.pitch, pilot_input_.yaw);
         Vector3 angular_velocity = angular_input.cwiseProduct(max_angular_rate_);
@@ -184,12 +205,18 @@ class ControllerNode : public rclcpp::Node {
                              pilot_input_.roll, pilot_input_.pitch, pilot_input_.yaw,
                              pilot_input_.arm, pilot_input_.disarm, pilot_input_.level);
         bool arm_requested = pilot_input_.arm && !previous_arm_button_;
+        bool level_requested = pilot_input_.level && !previous_level_button_;
         previous_arm_button_ = pilot_input_.arm;
+        previous_level_button_ = pilot_input_.level;
+
         if (pilot_input_.disarm) {
             if (armed_) {
                 disarm();
             }
             return;
+        }
+        if (armed_ && level_requested) {
+            returnToLevel();
         }
         if (armed_) {
             return;
