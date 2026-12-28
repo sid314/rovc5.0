@@ -37,8 +37,4 @@ inline const AllocationInverse B_inv{
      -0.93814853229522321, -0.54347826086956486},
 };
 
-inline constexpr double max_omega = 314.0;
-inline constexpr double thrust_coefficient = 0.0005;
-inline constexpr double max_thrust = thrust_coefficient * max_omega * max_omega;
-
 } // namespace rovc::config

@@ -65,7 +65,11 @@ class ControllerNode : public rclcpp::Node {
 
 
     // TODO: Remove this constant too
-    Vector3 max_angular_rate_ = Vector3(M_PI / 6.0, M_PI / 6.0, M_PI / 4.0);
+    Vector3 max_angular_rate_;
+    double stick_deadzone_;
+    std::chrono::milliseconds joy_timeout_;
+    std::chrono::milliseconds odom_timeout_;
+    double max_dt_;
 
     bool previous_level_button_ = false;
 
@@ -166,7 +170,7 @@ class ControllerNode : public rclcpp::Node {
         }
         const double dt = (current_time - *previous_time_).seconds();
         previous_time_ = current_time;
-        if (dt <= 0.0 || dt > 0.1) {
+        if (dt <= 0.0 || dt > max_dt_) {
             return;
         }
 
@@ -227,7 +231,7 @@ class ControllerNode : public rclcpp::Node {
         if (!arm_requested) {
             return;
         }
-        if (!last_odom_time_ || Clock::now() - *last_odom_time_ > std::chrono::milliseconds(100)) {
+        if (!last_odom_time_ || Clock::now() - *last_odom_time_ > odom_timeout_) {
 
             RCLCPP_WARN(get_logger(), "Cannot arm cuz stale odometry");
             return;
@@ -245,12 +249,12 @@ class ControllerNode : public rclcpp::Node {
             return;
         }
         auto now = Clock::now();
-        if (!last_joy_time_ || now - *last_joy_time_ > std::chrono::milliseconds(500)) {
+        if (!last_joy_time_ || now - *last_joy_time_ > joy_timeout_) {
             RCLCPP_WARN(get_logger(), "Joystick timed out");
             disarm();
             return;
         }
-        if (!last_odom_time_ || now - *last_odom_time_ > std::chrono::milliseconds(100)) {
+        if (!last_odom_time_ || now - *last_odom_time_ > odom_timeout_) {
             RCLCPP_WARN(get_logger(), "odometery timed out");
             disarm();
             return;
@@ -281,30 +285,47 @@ class ControllerNode : public rclcpp::Node {
         RCLCPP_INFO(get_logger(), "ROV disarmed ");
     }
     bool sticksNeutral() {
-        return (std::abs(pilot_input_.yaw) < 0.05) && (std::abs(pilot_input_.sway) < 0.05) &&
-               (std::abs(pilot_input_.surge) < 0.05) && (std::abs(pilot_input_.roll) < 0.05) &&
-               (std::abs(pilot_input_.pitch) < 0.05) && (std::abs(pilot_input_.heave) < 0.05);
+        return (std::abs(pilot_input_.yaw) < stick_deadzone_) &&
+               (std::abs(pilot_input_.sway) < stick_deadzone_) &&
+               (std::abs(pilot_input_.surge) < stick_deadzone_) &&
+               (std::abs(pilot_input_.roll) < stick_deadzone_) &&
+               (std::abs(pilot_input_.pitch) < stick_deadzone_) &&
+               (std::abs(pilot_input_.heave) < stick_deadzone_);
+    }
+
+    double max_thrust_ = 0.0;
+
+    double computeMaxThrust() {
+        if (max_thrust_ == 0.0) {
+            double max_omega = declare_parameter<double>("motor.max_omega");
+            double thrust_coeff = declare_parameter<double>("motor.thrust_coefficient");
+            max_thrust_ = thrust_coeff * max_omega * max_omega;
+        }
+        return max_thrust_;
     }
 
   public:
     // Gains are placeholders
-    ControllerNode() : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, config::max_thrust), motor_model_(config::max_thrust),
+    ControllerNode() : rclcpp::Node("rovc_controller"), allocator_(config::B, config::B_inv, computeMaxThrust()), motor_model_(computeMaxThrust()),
     depth_controller_(
                   declare_parameter<double>("depth.kp"),
                   declare_parameter<double>("depth.ki"),
                   declare_parameter<double>("depth.kd"),
-                  declare_parameter<double>("depth.kaw")) {
+                  declare_parameter<double>("depth.kaw"),
+                  declare_parameter<double>("depth.integral_limit")) {
 
         auto att_kp = declare_parameter<std::vector<double>>("attitude.kp");
         auto att_ki = declare_parameter<std::vector<double>>("attitude.ki");
         auto att_kd = declare_parameter<std::vector<double>>("attitude.kd");
         auto att_kaw = declare_parameter<std::vector<double>>("attitude.kaw");
+        auto att_int_lim = declare_parameter<std::vector<double>>("attitude.integral_limit");
 
         attitude_controller_ = AttitudeController(
             Vector3(att_kp.at(0), att_kp.at(1), att_kp.at(2)),
             Vector3(att_ki.at(0), att_ki.at(1), att_ki.at(2)),
             Vector3(att_kd.at(0), att_kd.at(1), att_kd.at(2)),
-            Vector3(att_kaw.at(0), att_kaw.at(1), att_kaw.at(2)));
+            Vector3(att_kaw.at(0), att_kaw.at(1), att_kaw.at(2)),
+            Vector3(att_int_lim.at(0), att_int_lim.at(1), att_int_lim.at(2)));
 
         max_surge_force_ = declare_parameter<double>("limits.max_surge_force");
         max_sway_force_ = declare_parameter<double>("limits.max_sway_force");
@@ -313,6 +334,14 @@ class ControllerNode : public rclcpp::Node {
         max_depth_ = declare_parameter<double>("limits.max_depth");
 
         int watchdog_period_ms = declare_parameter<int>("timeouts.watchdog_period_ms");
+
+        auto ang_rate = declare_parameter<std::vector<double>>("limits.max_angular_rate");
+        max_angular_rate_ = Vector3(ang_rate.at(0), ang_rate.at(1), ang_rate.at(2));
+        stick_deadzone_ = declare_parameter<double>("limits.stick_deadzone");
+
+        joy_timeout_ = std::chrono::milliseconds(declare_parameter<int>("timeouts.joy_ms"));
+        odom_timeout_ = std::chrono::milliseconds(declare_parameter<int>("timeouts.odom_ms"));
+        max_dt_ = declare_parameter<double>("timeouts.max_dt");
 
         odom_sub_ = create_subscription<Odometry>(
             "/rovc/odometry", rclcpp::QoS(1),

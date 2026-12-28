@@ -20,7 +20,17 @@ rovc_controller:
       max_depth_rate: 0.5
       min_depth: 0.0
       max_depth: 20.0
-      max_angular_rate: [0.5235987756, 0.5235987756, 0.7853981634] # pi/6, pi/6, pi/4 add this later
+      max_angular_rate: [0.5235987756, 0.5235987756, 0.7853981634] # pi/6, pi/6, pi/4
+      stick_deadzone: 0.05
 
     timeouts:
       watchdog_period_ms: 20
+      joy_ms: 500
+      odom_ms: 100
+      max_dt: 0.1
+
+    motor:
+      max_omega: 314.0
+      thrust_coefficient: 0.0005
+
+# theres no point in transferring B and B* here because yaml has no 2d matrices and so the rebuilding of the matrix is going to be weird
