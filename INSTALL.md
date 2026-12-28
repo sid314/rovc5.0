@@ -179,6 +179,15 @@ ros2 topic echo /rovc/thruster_state --once
 
 Stop the simulator with Ctrl+C in terminal 1.
 
+> [!NOTE]
+> Run without a controller with this:
+>
+> ```bash
+> python3 ~/rovc/keyboard_joy.py
+> ```
+>
+> This creates a node with the name `keyboard_joy` which publishes `sensor_msgs/msg/Joy` to `/joy` topic
+
 ## Troubleshooting
 
 - **Black water or low FPS** — Check `glxinfo -B` inside the simulator terminal. On a hybrid laptop, confirm the NVIDIA renderer appears after the exports. Check for shader link errors in the launch log.
